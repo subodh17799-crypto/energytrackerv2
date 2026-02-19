@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnergyPulse — Energy Law & Policy Tracker</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ──────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#0a0f1e;--bg-secondary:#111827;--bg-card:#1a2236;--bg-card-hover:#1f2a42;
+  --text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-muted:#64748b;
+  --amber:#f59e0b;--amber-dim:#78550a;--cyan:#22d3ee;--emerald:#34d399;
+  --violet:#a78bfa;--rose:#fb7185;--orange:#fb923c;--blue:#60a5fa;
+  --border:#1e293b;--border-light:#334155;
+  --font-heading:'DM Serif Display',serif;--font-body:'IBM Plex Sans',sans-serif;--font-mono:'JetBrains Mono',monospace;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg-primary);color:var(--text-primary);line-height:1.6;min-height:100vh;overflow-x:hidden}
+a{color:var(--cyan);text-decoration:none;transition:color .2s}
+a:hover{color:var(--amber)}
+
+/* ── HEADER ────────────────────────────── */
+header{position:sticky;top:0;z-index:100;background:rgba(10,15,30,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:1rem 2rem}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:.6rem}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--amber),var(--orange));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.logo h1{font-family:var(--font-heading);font-size:1.5rem;color:var(--text-primary);letter-spacing:-0.5px}
+.logo span{color:var(--amber)}
+.header-meta{display:flex;align-items:center;gap:1.5rem}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.last-update{font-family:var(--font-mono);font-size:.75rem;color:var(--text-muted)}
+.header-status{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--text-secondary)}
+
+/* ── CONTROLS ──────────────────────────── */
+.controls{max-width:1400px;margin:1.5rem auto;padding:0 2rem}
+.control-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.tab-group{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.tab-btn{padding:.5rem 1rem;background:transparent;border:none;color:var(--text-secondary);cursor:pointer;font-family:var(--font-body);font-size:.85rem;font-weight:500;transition:all .2s}
+.tab-btn:hover{color:var(--text-primary);background:rgba(255,255,255,.05)}
+.tab-btn.active{background:var(--amber);color:#000;font-weight:600}
+.search-box{flex:1;min-width:200px;position:relative}
+.search-box input{width:100%;padding:.55rem 1rem .55rem 2.5rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;color:var(--text-primary);font-family:var(--font-body);font-size:.85rem;outline:none;transition:border-color .2s}
+.search-box input:focus{border-color:var(--amber)}
+.search-box::before{content:"🔍";position:absolute;left:.8rem;top:50%;transform:translateY(-50%);font-size:.85rem;opacity:.5}
+.source-tabs{display:flex;gap:.5rem;flex-wrap:wrap}
+.src-tab{padding:.35rem .75rem;border-radius:6px;background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;font-size:.78rem;font-family:var(--font-body);font-weight:500;transition:all .2s}
+.src-tab:hover{border-color:var(--text-muted);color:var(--text-primary)}
+.src-tab.active{background:var(--cyan);color:#000;border-color:var(--cyan);font-weight:600}
+
+/* ── STATS BAR ─────────────────────────── */
+.stats-bar{max-width:1400px;margin:0 auto 1.5rem;padding:0 2rem}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;text-align:center}
+.stat-value{font-family:var(--font-heading);font-size:1.5rem;color:var(--amber)}
+.stat-label{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:.2rem}
+
+/* ── GRID LAYOUT ───────────────────────── */
+.main{max-width:1400px;margin:0 auto;padding:0 2rem 4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:1.25rem}
+.empty-state{grid-column:1/-1;text-align:center;padding:4rem 2rem;color:var(--text-muted)}
+.empty-state .empty-icon{font-size:3rem;margin-bottom:1rem}
+.empty-state p{font-size:1.1rem}
+
+/* ── CARD ──────────────────────────────── */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;cursor:pointer;transition:all .25s;display:flex;flex-direction:column;animation:fadeUp .4s ease both}
+.card:hover{transform:translateY(-3px);border-color:var(--border-light);background:var(--bg-card-hover);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card-header{display:flex;align-items:start;gap:.75rem;margin-bottom:.75rem}
+.card-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
+.badge{display:inline-flex;align-items:center;padding:.15rem .5rem;border-radius:4px;font-size:.68rem;font-family:var(--font-mono);font-weight:500;letter-spacing:.3px;text-transform:uppercase}
+.badge-energy{background:rgba(245,158,11,.15);color:var(--amber)}
+.badge-climate{background:rgba(52,211,153,.15);color:var(--emerald)}
+.badge-regulatory{background:rgba(34,211,238,.15);color:var(--cyan)}
+.badge-news{background:rgba(167,139,250,.15);color:var(--violet)}
+.badge-thinktank{background:rgba(251,113,133,.15);color:var(--rose)}
+.badge-serc{background:rgba(251,146,60,.15);color:var(--orange)}
+.badge-india{background:rgba(251,146,60,.1);color:var(--orange);border:1px solid rgba(251,146,60,.2)}
+.badge-world{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
+.card-title{font-family:var(--font-heading);font-size:1.1rem;line-height:1.35;color:var(--text-primary);margin-bottom:.5rem}
+.card-excerpt{font-size:.85rem;color:var(--text-secondary);line-height:1.5;flex:1}
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-muted)}
+.card-source{font-weight:600;color:var(--text-secondary)}
+.card-date{font-family:var(--font-mono);font-size:.72rem}
+
+/* ── LOADING ───────────────────────────── */
+.loading{grid-column:1/-1;text-align:center;padding:3rem}
+.spinner{display:inline-block;width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{margin-top:1rem;color:var(--text-muted);font-size:.9rem}
+
+/* ── MODAL ─────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center;padding:2rem;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:16px;max-width:720px;width:100%;max-height:85vh;overflow-y:auto;padding:2rem;position:relative;transform:translateY(20px);transition:transform .3s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-close{position:absolute;top:1rem;right:1rem;width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:all .2s}
+.modal-close:hover{background:var(--rose);color:#fff;border-color:var(--rose)}
+.modal-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.modal-title{font-family:var(--font-heading);font-size:1.5rem;line-height:1.35;margin-bottom:1rem;padding-right:2.5rem}
+.modal-meta{display:flex;flex-wrap:wrap;gap:1rem;font-size:.82rem;color:var(--text-muted);margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.modal-meta strong{color:var(--text-secondary)}
+.modal-body{font-size:.92rem;line-height:1.7;color:var(--text-secondary)}
+.modal-body p{margin-bottom:1rem}
+.modal-link{display:inline-flex;align-items:center;gap:.4rem;margin-top:1.25rem;padding:.6rem 1.2rem;background:var(--amber);color:#000;border-radius:8px;font-weight:600;font-size:.85rem;transition:all .2s}
+.modal-link:hover{background:#fbbf24;color:#000;transform:translateY(-1px)}
+
+/* ── REFRESH BANNER ────────────────────── */
+.refresh-banner{max-width:1400px;margin:0 auto .75rem;padding:0 2rem}
+.refresh-inner{display:flex;align-items:center;justify-content:space-between;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;font-size:.8rem;color:var(--text-muted)}
+.refresh-btn{padding:.3rem .8rem;border-radius:6px;background:var(--amber);color:#000;border:none;font-weight:600;font-size:.75rem;cursor:pointer;transition:all .2s}
+.refresh-btn:hover{background:#fbbf24}
+.refresh-btn:disabled{opacity:.5;cursor:wait}
+
+/* ── RESPONSIVE ────────────────────────── */
+@media(max-width:768px){
+  header{padding:.75rem 1rem}
+  .controls,.stats-bar,.main,.refresh-banner{padding-left:1rem;padding-right:1rem}
+  .grid{grid-template-columns:1fr}
+  .modal{padding:1.25rem;margin:1rem}
+  .header-inner{gap:.5rem}
+  .logo h1{font-size:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <h1>Energy<span>Pulse</span></h1>
+    </div>
+    <div class="header-meta">
+      <div class="header-status">
+        <div class="live-dot"></div>
+        <span>Auto-updating</span>
+      </div>
+      <div class="last-update" id="lastUpdate">Loading...</div>
+    </div>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <!-- Jurisdiction Toggle -->
+  <div class="control-row">
+    <div class="tab-group" id="jurisdictionTabs">
+      <button class="tab-btn active" data-value="all">All</button>
+      <button class="tab-btn" data-value="india">🇮🇳 India</button>
+      <button class="tab-btn" data-value="world">🌍 World</button>
+    </div>
+    <!-- Category Toggle -->
+    <div class="tab-group" id="categoryTabs">
+      <button class="tab-btn active" data-value="all">All Topics</button>
+      <button class="tab-btn" data-value="energy">⚡ Energy</button>
+      <button class="tab-btn" data-value="climate">🌿 Climate</button>
+    </div>
+    <!-- Search -->
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search updates...">
+    </div>
+  </div>
+  <!-- Source Tabs -->
+  <div class="control-row">
+    <div class="source-tabs" id="sourceTabs">
+      <button class="src-tab active" data-value="all">All Sources</button>
+      <!-- Populated dynamically based on jurisdiction -->
+    </div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Updates</div></div>
+    <div class="stat-card"><div class="stat-value" id="statEnergy">—</div><div class="stat-label">Energy</div></div>
+    <div class="stat-card"><div class="stat-value" id="statClimate">—</div><div class="stat-label">Climate</div></div>
+    <div class="stat-card"><div class="stat-value" id="statSources">—</div><div class="stat-label">Sources</div></div>
+  </div>
+</div>
+
+<!-- REFRESH BANNER -->
+<div class="refresh-banner">
+  <div class="refresh-inner">
+    <span id="refreshStatus">Data refreshes automatically every 45 minutes</span>
+    <button class="refresh-btn" id="refreshBtn" onclick="manualRefresh()">↻ Refresh Now</button>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main">
+  <div class="grid" id="updatesGrid">
+    <div class="loading"><div class="spinner"></div><div class="loading-text">Fetching latest updates...</div></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-badges" id="modalBadges"></div>
+    <h2 class="modal-title" id="modalTitle"></h2>
+    <div class="modal-meta" id="modalMeta"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <a class="modal-link" id="modalLink" href="#" target="_blank" rel="noopener">View Original Source →</a>
+  </div>
+</div>
+
+<script>
+// ============================================
+// EnergyPulse Frontend — API Client
+// ============================================
+
+const API_BASE = '/api';
+
+// State
+let state = {
+  jurisdiction: 'all',
+  category: 'all',
+  sourceType: null,
+  source: null,
+  search: '',
+  updates: [],
+  stats: null,
+  allSources: []
+};
+
+// ── Source type mapping per jurisdiction tab ──
+const INDIA_SOURCE_TABS = [
+  { label: 'All Sources', value: 'all', sourceType: null, source: null },
+  { label: 'CERC', value: 'CERC', sourceType: null, source: 'CERC' },
+  { label: 'MoP', value: 'MoP', sourceType: null, source: 'MoP' },
+  { label: 'MNRE', value: 'MNRE', sourceType: null, source: 'MNRE' },
+  { label: 'MoEFCC', value: 'MoEFCC', sourceType: null, source: 'MoEFCC' },
+  { label: 'News', value: 'news', sourceType: 'news', source: null },
+  { label: 'Think Tanks', value: 'thinktank', sourceType: 'thinktank', source: null },
+  { label: 'SERC Tariffs', value: 'serc', sourceType: 'serc', source: null },
+];
+
+const WORLD_SOURCE_TABS = [
+  { label: 'All Sources', value: 'all', sourceType: null, source: null },
+  { label: 'News & Media', value: 'news', sourceType: 'news', source: null },
+  { label: 'Think Tanks', value: 'thinktank', sourceType: 'thinktank', source: null },
+];
+
+const ALL_SOURCE_TABS = [
+  { label: 'All Sources', value: 'all', sourceType: null, source: null },
+  { label: 'Regulatory', value: 'regulatory', sourceType: 'regulatory', source: null },
+  { label: 'News', value: 'news', sourceType: 'news', source: null },
+  { label: 'Think Tanks', value: 'thinktank', sourceType: 'thinktank', source: null },
+  { label: 'SERC Tariffs', value: 'serc', sourceType: 'serc', source: null },
+];
+
+
+// ── API Calls ───────────────────────────────
+
+async function fetchUpdates() {
+  const params = new URLSearchParams();
+  if (state.jurisdiction !== 'all') params.set('jurisdiction', state.jurisdiction);
+  if (state.category !== 'all') params.set('category', state.category);
+  if (state.sourceType) params.set('sourceType', state.sourceType);
+  if (state.source) params.set('source', state.source);
+  if (state.search) params.set('search', state.search);
+  params.set('limit', '200');
+
+  try {
+    const res = await fetch(`${API_BASE}/updates?${params}`);
+    const data = await res.json();
+    state.updates = data.updates || [];
+  } catch (err) {
+    console.error('Failed to fetch updates:', err);
+  }
+}
+
+async function fetchStats() {
+  try {
+    const res = await fetch(`${API_BASE}/stats`);
+    state.stats = await res.json();
+  } catch (err) {
+    console.error('Failed to fetch stats:', err);
+  }
+}
+
+async function fetchSources() {
+  try {
+    const res = await fetch(`${API_BASE}/sources`);
+    state.allSources = await res.json();
+  } catch (err) {
+    console.error('Failed to fetch sources:', err);
+  }
+}
+
+async function manualRefresh() {
+  const btn = document.getElementById('refreshBtn');
+  const statusEl = document.getElementById('refreshStatus');
+  btn.disabled = true;
+  btn.textContent = '↻ Fetching...';
+  statusEl.textContent = 'Fetching new updates from all sources...';
+
+  try {
+    await fetch(`${API_BASE}/fetch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'rss' })
+    });
+    await loadAll();
+    statusEl.textContent = `Last refreshed: ${new Date().toLocaleTimeString()}`;
+  } catch (err) {
+    statusEl.textContent = 'Refresh failed — will retry automatically';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↻ Refresh Now';
+  }
+}
+
+
+// ── Render Functions ────────────────────────
+
+function renderStats() {
+  const s = state.stats;
+  if (!s) return;
+
+  document.getElementById('statTotal').textContent = s.total || 0;
+  document.getElementById('statEnergy').textContent = s.byCategory?.energy || 0;
+  document.getElementById('statClimate').textContent = s.byCategory?.climate || 0;
+  document.getElementById('statSources').textContent = s.bySource?.length || 0;
+
+  if (s.latestDate) {
+    document.getElementById('lastUpdate').textContent = `Latest: ${formatDate(s.latestDate)}`;
+  }
+}
+
+function renderSourceTabs() {
+  const container = document.getElementById('sourceTabs');
+  let tabs;
+
+  if (state.jurisdiction === 'india') tabs = INDIA_SOURCE_TABS;
+  else if (state.jurisdiction === 'world') tabs = WORLD_SOURCE_TABS;
+  else tabs = ALL_SOURCE_TABS;
+
+  container.innerHTML = tabs.map(t => `
+    <button class="src-tab ${!state.sourceType && !state.source && t.value === 'all' ? 'active' :
+      (state.source === t.source && t.source) || (state.sourceType === t.sourceType && !t.source && t.value !== 'all') ? 'active' : ''}"
+      data-source-type="${t.sourceType || ''}" data-source="${t.source || ''}" data-value="${t.value}">
+      ${t.label}
+    </button>
+  `).join('');
+
+  // Bind events
+  container.querySelectorAll('.src-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.sourceType = btn.dataset.sourceType || null;
+      state.source = btn.dataset.source || null;
+      loadAll();
+    });
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('updatesGrid');
+  const updates = state.updates;
+
+  if (!updates.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No updates match your filters. Try broadening your search.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = updates.map((u, i) => `
+    <div class="card" onclick="openModal(${u.id})" style="animation-delay:${Math.min(i * 40, 600)}ms">
+      <div class="card-badges">
+        <span class="badge badge-${u.jurisdiction}">${u.jurisdiction === 'india' ? '🇮🇳 India' : '🌍 World'}</span>
+        <span class="badge badge-${u.category}">${u.category === 'energy' ? '⚡ Energy' : '🌿 Climate'}</span>
+        <span class="badge badge-${u.sourceType}">${u.source}</span>
+        ${u.type ? `<span class="badge" style="background:rgba(255,255,255,.06);color:var(--text-muted)">${u.type}</span>` : ''}
+      </div>
+      <h3 class="card-title">${escHtml(u.title)}</h3>
+      <p class="card-excerpt">${escHtml(u.excerpt || '')}</p>
+      <div class="card-footer">
+        <span class="card-source">${escHtml(u.source)}</span>
+        <span class="card-date">${formatDate(u.date)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+
+// ── Modal ───────────────────────────────────
+
+function openModal(id) {
+  const u = state.updates.find(x => x.id === id);
+  if (!u) return;
+
+  document.getElementById('modalBadges').innerHTML = `
+    <span class="badge badge-${u.jurisdiction}">${u.jurisdiction === 'india' ? '🇮🇳 India' : '🌍 World'}</span>
+    <span class="badge badge-${u.category}">${u.category === 'energy' ? '⚡ Energy' : '🌿 Climate'}</span>
+    <span class="badge badge-${u.sourceType}">${u.source}</span>
+    ${u.type ? `<span class="badge" style="background:rgba(255,255,255,.06);color:var(--text-muted)">${u.type}</span>` : ''}
+  `;
+  document.getElementById('modalTitle').textContent = u.title;
+  document.getElementById('modalMeta').innerHTML = `
+    <span><strong>Source:</strong> ${escHtml(u.source)}</span>
+    <span><strong>Date:</strong> ${formatDate(u.date)}</span>
+    ${u.type ? `<span><strong>Type:</strong> ${u.type}</span>` : ''}
+    <span><strong>Jurisdiction:</strong> ${u.jurisdiction === 'india' ? 'India' : 'World'}</span>
+  `;
+  document.getElementById('modalBody').innerHTML = `<p>${escHtml(u.body || u.excerpt || 'No detailed content available.')}</p>`;
+
+  const link = document.getElementById('modalLink');
+  if (u.url && u.url !== '#') {
+    link.href = u.url;
+    link.style.display = 'inline-flex';
+  } else {
+    link.style.display = 'none';
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+
+// ── Utilities ───────────────────────────────
+
+function escHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  const now = new Date();
+  const diffDays = Math.floor((now - d) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+
+// ── Event Binding ───────────────────────────
+
+function bindTabs(containerId, stateKey) {
+  document.getElementById(containerId).addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    document.getElementById(containerId).querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state[stateKey] = btn.dataset.value;
+
+    // Reset source filters when switching jurisdiction
+    if (stateKey === 'jurisdiction') {
+      state.sourceType = null;
+      state.source = null;
+      renderSourceTabs();
+    }
+
+    loadAll();
+  });
+}
+
+bindTabs('jurisdictionTabs', 'jurisdiction');
+bindTabs('categoryTabs', 'category');
+
+// Search with debounce
+let searchTimer;
+document.getElementById('searchInput').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.search = e.target.value.trim();
+    loadAll();
+  }, 300);
+});
+
+
+// ── Main Load ───────────────────────────────
+
+async function loadAll() {
+  await Promise.all([fetchUpdates(), fetchStats()]);
+  renderStats();
+  renderSourceTabs();
+  renderGrid();
+}
+
+// Initial load
+(async () => {
+  await loadAll();
+  // Auto-refresh every 5 minutes
+  setInterval(loadAll, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

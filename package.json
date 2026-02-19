@@ -1,0 +1,27 @@
+{
+  "name": "energypulse-backend",
+  "version": "1.0.0",
+  "description": "EnergyPulse — Auto-updating Energy Law & Policy Tracker for India and the World",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "fetch": "node src/run-fetch.js",
+    "seed": "node src/seed.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "better-sqlite3": "^11.0.0",
+    "rss-parser": "^3.13.0",
+    "axios": "^1.7.0",
+    "cheerio": "^1.0.0",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.4.0",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "morgan": "^1.10.0"
+  }
+}
